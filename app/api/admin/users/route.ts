@@ -3,7 +3,8 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { notifyNewMatchesForUser } from "@/lib/match-notifications";
+import { notifyUnlockProgress } from "@/lib/match-notifications";
+import { del } from "@vercel/blob";
 
 // Allows time to send match emails after a verification.
 export const maxDuration = 60;
@@ -29,6 +30,8 @@ export async function GET() {
       currentProvince: true,
       verificationStatus: true,
       registrationFeePaid: true,
+      role: true,
+      _count: { select: { paymentsAsUser: { where: { status: "SUCCESS" } } } },
     },
     orderBy: { createdAt: "desc" },
   });
@@ -65,7 +68,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const data = patchSchema.parse(await req.json());
 
-    const before = await prisma.user.findUnique({ where: { id: data.id }, select: { verificationStatus: true } });
+    const before = await prisma.user.findUnique({ where: { id: data.id }, select: { verificationStatus: true, registrationFeePaid: true } });
 
     const user = await prisma.user.update({
       where: { id: data.id },
@@ -81,10 +84,12 @@ export async function PATCH(req: NextRequest) {
       },
     });
 
-    // Newly verified → email this user and everyone they match with.
-    // Failures are logged but never block the update itself.
-    if (data.verificationStatus === "VERIFIED" && before?.verificationStatus !== "VERIFIED") {
-      await notifyNewMatchesForUser(user.id).catch((e) => console.error("match notification error", e));
+    // Newly verified or fee newly waived → announce any matches that are now
+    // unlocked. Failures are logged but never block the update itself.
+    const newlyVerified = data.verificationStatus === "VERIFIED" && before?.verificationStatus !== "VERIFIED";
+    const newlyPaid = data.registrationFeePaid === true && before?.registrationFeePaid !== true;
+    if (newlyVerified || newlyPaid) {
+      await notifyUnlockProgress(user.id, newlyPaid ? "paid" : "verified").catch((e) => console.error("unlock notification error", e));
     }
 
     return NextResponse.json(user);
@@ -95,4 +100,64 @@ export async function PATCH(req: NextRequest) {
     console.error(err);
     return NextResponse.json({ error: "Failed to update user" }, { status: 500 });
   }
+}
+
+const deleteSchema = z.object({
+  id: z.string().min(1),
+  // The admin must type the user's full name, so a mis-click can't delete anyone.
+  confirmName: z.string().min(1),
+});
+
+// DELETE /api/admin/users — permanently removes a worker and everything
+// linked to them: swap requests, matches, chats and messages, payments,
+// reports, notifications and uploaded files. Cannot be undone. Admin
+// accounts (including your own) can't be deleted here.
+export async function DELETE(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user || (session.user as any).role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const parsed = deleteSchema.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  const { id, confirmName } = parsed.data;
+
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, fullName: true, role: true, photoUrl: true, nrcDocUrl: true, selfieUrl: true },
+  });
+  if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
+  if (user.role === "ADMIN" || user.id === (session.user as any).id) {
+    return NextResponse.json({ error: "Admin accounts can't be deleted here." }, { status: 403 });
+  }
+  if (confirmName.trim().toLowerCase() !== user.fullName.trim().toLowerCase()) {
+    return NextResponse.json({ error: "The name you typed doesn't match this user." }, { status: 400 });
+  }
+
+  const requestIds = (await prisma.swapRequest.findMany({ where: { userId: id }, select: { id: true } })).map((r) => r.id);
+  const matchIds = (
+    await prisma.match.findMany({
+      where: { OR: [{ requestAId: { in: requestIds } }, { requestBId: { in: requestIds } }] },
+      select: { id: true },
+    })
+  ).map((m) => m.id);
+  const chatIds = (await prisma.chat.findMany({ where: { matchId: { in: matchIds } }, select: { id: true } })).map((c) => c.id);
+
+  await prisma.$transaction([
+    prisma.message.deleteMany({ where: { OR: [{ chatId: { in: chatIds } }, { senderId: id }] } }),
+    prisma.chat.deleteMany({ where: { id: { in: chatIds } } }),
+    prisma.match.deleteMany({ where: { id: { in: matchIds } } }),
+    prisma.payment.deleteMany({ where: { OR: [{ userId: id }, { swapRequestId: { in: requestIds } }] } }),
+    prisma.report.deleteMany({ where: { OR: [{ reporterId: id }, { reportedId: id }] } }),
+    prisma.notification.deleteMany({ where: { userId: id } }),
+    prisma.swapRequest.deleteMany({ where: { id: { in: requestIds } } }),
+    prisma.user.delete({ where: { id } }),
+  ]);
+
+  // Remove their uploaded photo, NRC and selfie. A failure here is logged;
+  // the account itself is already gone.
+  const files = [user.photoUrl, user.nrcDocUrl, user.selfieUrl].filter((u): u is string => Boolean(u));
+  if (files.length) await del(files).catch((e) => console.error("[delete user] file cleanup failed", String(e)));
+
+  return NextResponse.json({ deleted: true });
 }

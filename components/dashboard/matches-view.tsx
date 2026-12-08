@@ -7,20 +7,19 @@ import { Select } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { PROVINCES } from "@/lib/data/locations";
 import { DEPARTMENTS } from "@/lib/data/departments";
-import { SampleUser } from "@/lib/data/sample-users";
+import type { MatchView } from "@/lib/match-access";
 
-// Renders the filter controls and the (already-scored, real) match list
-// handed down from the server component. No mock/sample data here — the
-// list passed in comes from real verified users in the database.
-export function MatchesView({ matches }: { matches: (SampleUser & { matchScore: number })[] }) {
+// Renders the filter controls and the match list built on the server.
+// Locked matches arrive as safe previews only (no names or contacts).
+export function MatchesView({ matches }: { matches: MatchView[] }) {
   const [province, setProvince] = useState("");
   const [dept, setDept] = useState("");
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [openOnly, setOpenOnly] = useState(false);
 
   const filtered = matches.filter((m) => {
     if (province && m.currentProvince !== province) return false;
     if (dept && m.departmentId !== dept) return false;
-    if (verifiedOnly && !m.verified) return false;
+    if (openOnly && m.state !== "open") return false;
     return true;
   });
 
@@ -40,8 +39,8 @@ export function MatchesView({ matches }: { matches: (SampleUser & { matchScore: 
             {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </Select>
           <label className="flex items-center gap-2 text-sm font-medium text-slate-600 ml-auto">
-            <input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} className="rounded" />
-            Verified only
+            <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} className="rounded" />
+            Unlocked only
           </label>
         </CardContent>
       </Card>
@@ -50,12 +49,12 @@ export function MatchesView({ matches }: { matches: (SampleUser & { matchScore: 
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((m) => (
-          <MatchCard key={m.id} user={m} />
+          <MatchCard key={m.key} match={m} />
         ))}
         {filtered.length === 0 && (
           <p className="text-sm text-slate-500 col-span-full text-center py-12">
             {matches.length === 0
-              ? "No matches yet — they'll appear here once another verified worker's desired location matches yours."
+              ? "No matches yet. You're in the pool: we'll send you an SMS and email as soon as someone's swap fits yours."
               : "No matches found with these filters. Try widening your search."}
           </p>
         )}

@@ -7,6 +7,8 @@ import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { ChatRoom } from "@/components/chat/chat-room";
 import { computeMatchScore } from "@/lib/matching-engine";
 import { dbUserToSampleUser } from "@/lib/user-mapper";
+import { canChat } from "@/lib/match-access";
+import Link from "next/link";
 
 // Server component: no more SAMPLE_USERS fallback. `id` in the URL is the
 // other worker's real user id. We locate (or create) the real Match + Chat
@@ -20,11 +22,28 @@ export default async function ChatPage({ params }: { params: { id: string } }) {
 
   if (params.id === myId) notFound();
 
-  const [me, otherUser] = await Promise.all([
-    prisma.user.findUnique({ where: { id: myId } }),
-    prisma.user.findUnique({ where: { id: params.id } }),
-  ]);
-  if (!me || !otherUser) notFound();
+  // Chat only opens for a real match where both people have paid and are
+  // verified. Anything else gets the same neutral message, so this page
+  // can't be used to find out who someone is.
+  const access = await canChat(myId, params.id);
+  const me = access.me;
+  const otherUser = access.other;
+  if (!me || !otherUser || !access.ok) {
+    return (
+      <div className="flex h-screen overflow-hidden">
+        <DashboardSidebar />
+        <div className="flex-1 flex items-center justify-center p-8 text-center">
+          <div className="max-w-sm space-y-3">
+            <p className="text-sm text-slate-500">
+              This chat isn&apos;t available. Chat opens once you and your match have both paid the K100 and both
+              accounts are verified.
+            </p>
+            <Link href="/matches" className="text-sm font-bold text-primary-700 hover:underline">Back to my matches</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const [myRequest, theirRequest] = await Promise.all([
     prisma.swapRequest.findFirst({

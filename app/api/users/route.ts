@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { sendWelcome, notifyNewMatchesForUser } from "@/lib/match-notifications";
+
+// Leaves time for the welcome and match messages after creating the account.
+export const maxDuration = 60;
 import { isBlobUrl } from "@/lib/photo";
 import { yearsSince } from "@/lib/service-years";
 
@@ -97,6 +101,10 @@ export async function POST(req: NextRequest) {
         referredByCode,
       },
     });
+
+    // Welcome message, then match alerts. Never block the new account on these.
+    await sendWelcome(user.id).catch((e) => console.error("welcome message error", e));
+    await notifyNewMatchesForUser(user.id).catch((e) => console.error("match notification error", e));
 
     return NextResponse.json({ id: user.id, verificationStatus: user.verificationStatus }, { status: 201 });
   } catch (err) {

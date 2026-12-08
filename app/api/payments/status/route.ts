@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { finalizePayment } from "@/lib/payments";
 
 export const dynamic = "force-dynamic";
+// Leaves time for the receipt and match messages after a payment confirms.
+export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);

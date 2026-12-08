@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, Check, X, ShieldAlert, Loader2 } from "lucide-react";
+import { Search, Check, X, ShieldAlert, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,8 @@ type AdminUser = {
   currentProvince: string;
   verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
   registrationFeePaid: boolean;
+  role: string;
+  _count?: { paymentsAsUser: number };
 };
 
 export function AdminUsers() {
@@ -31,6 +33,29 @@ export function AdminUsers() {
   const [q, setQ] = useState("");
   const [province, setProvince] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<AdminUser | null>(null);
+  const [confirmName, setConfirmName] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  const deleteUser = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    const res = await fetch("/api/admin/users", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: toDelete.id, confirmName }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setDeleting(false);
+    if (!res.ok) {
+      toast.error(body.error || "Could not delete this user");
+      return;
+    }
+    toast.success(`${toDelete.fullName} was permanently deleted`);
+    setToDelete(null);
+    setConfirmName("");
+    load();
+  };
 
   const load = async () => {
     const res = await fetch("/api/admin/users");
@@ -159,6 +184,18 @@ export function AdminUsers() {
                           <ShieldAlert className="h-3.5 w-3.5" /> Waive fee & verify
                         </Button>
                       )}
+                      {u.role !== "ADMIN" && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          onClick={() => { setToDelete(u); setConfirmName(""); }}
+                          disabled={busyId === u.id}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Delete
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -167,6 +204,44 @@ export function AdminUsers() {
           </table>
         </CardContent>
       </Card>
+
+      {toDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-red-50 text-red-600 grid place-items-center">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <h3 className="text-lg font-bold text-ink">Delete {toDelete.fullName}?</h3>
+            </div>
+            <p className="text-sm text-slate-600">
+              This permanently removes the account and everything linked to it: swap requests, matches, chats,
+              payments, notifications and uploaded documents. <b>It can&apos;t be undone.</b>
+            </p>
+            {(toDelete._count?.paymentsAsUser ?? 0) > 0 && (
+              <p className="text-sm rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800">
+                This user has a <b>successful payment</b>. Deleting them also deletes that payment record from your
+                admin Payments list. Only do this for test accounts.
+              </p>
+            )}
+            <div>
+              <label className="text-xs font-semibold text-slate-500">Type the full name to confirm</label>
+              <Input className="mt-1.5" value={confirmName} onChange={(e) => setConfirmName(e.target.value)} placeholder={toDelete.fullName} autoFocus />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setToDelete(null)} disabled={deleting}>Cancel</Button>
+              <Button
+                type="button"
+                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={deleteUser}
+                disabled={deleting || confirmName.trim().toLowerCase() !== toDelete.fullName.trim().toLowerCase()}
+              >
+                {deleting && <Loader2 className="h-4 w-4 animate-spin" />} Delete permanently
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

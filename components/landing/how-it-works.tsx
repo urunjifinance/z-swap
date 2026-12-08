@@ -7,7 +7,7 @@ const STEPS = [
   { icon: UserPlus, title: "Post your details", desc: "Tell us your current station and where you'd like to move." },
   { icon: Sparkles, title: "Get matched instantly", desc: "Our matching engine finds workers with reciprocal moves." },
   { icon: MessagesSquare, title: "Chat and verify", desc: "Message your match, share documents, and agree on terms." },
-  { icon: CreditCard, title: "Pay request fee", desc: "A small non-refundable fee confirms your swap request." },
+  { icon: CreditCard, title: "Pay only when matched", desc: "Registration is free. When we find your match, pay K100 once to unlock their details and chat." },
   { icon: FileCheck2, title: "Begin official transfer", desc: "Take your agreement through the official transfer process." },
 ];
 

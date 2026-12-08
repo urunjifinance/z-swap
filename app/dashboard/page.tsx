@@ -14,8 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { findMatchesFor } from "@/lib/matching-engine";
-import { dbUserToSampleUser } from "@/lib/user-mapper";
+import { getMatchViews } from "@/lib/match-access";
+import { UnlockBanner } from "@/components/dashboard/unlock-banner";
 import { formatDate, formatZMW } from "@/lib/utils";
 
 const statusColor: Record<string, "pending" | "success" | "warning" | "secondary"> = {
@@ -53,25 +53,19 @@ export default async function DashboardPage() {
 
   const verified = user.verificationStatus === "VERIFIED";
 
-  // The fee is a one-off registration fee on the user (not per swap request).
+  // The K100 is a one-off unlock fee on the user (not per swap request).
   // Paid = a successful payment exists; waived = admin marked it paid without one.
   const paidTxn = user.paymentsAsUser[0]?.txnId;
   const feeLabel = !user.registrationFeePaid
-    ? "Registration fee pending"
+    ? "Matches locked"
     : paidTxn
-      ? `Registration fee paid (${paidTxn})`
-      : "Registration fee waived";
+      ? `Fee paid (${paidTxn})`
+      : "Fee waived";
   const rejected = user.verificationStatus === "REJECTED";
 
-  // Real matches: other verified users whose current province/district is
-  // among this user's desired ones (and vice versa), scored client-side by
-  // the same matching engine used elsewhere in the app.
-  const others = await prisma.user.findMany({
-    where: { id: { not: user.id }, verificationStatus: "VERIFIED" },
-    take: 50,
-  });
-  const meAsSample = dbUserToSampleUser(user);
-  const matches = findMatchesFor(meAsSample, others.map(dbUserToSampleUser)).slice(0, 2);
+  // Matches as safe previews (names and contacts only once unlocked).
+  const allMatches = (await getMatchViews(user.id))?.views ?? [];
+  const matches = allMatches.slice(0, 2);
 
   const revenuePaid = await prisma.payment.aggregate({
     where: { userId: user.id, status: "SUCCESS" },
@@ -95,23 +89,16 @@ export default async function DashboardPage() {
         <div className="p-4 lg:p-8 space-y-8">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard icon={ArrowLeftRight} label="Active swap requests" value={activeRequests.length} />
-            <StatCard icon={Users} label="Matches found" value={matches.length} accent="green" />
+            <StatCard icon={Users} label="Matches found" value={allMatches.length} accent="green" />
             <StatCard icon={MessageSquare} label="Unread messages" value={0} />
             <StatCard icon={Receipt} label="Fees paid" value={formatZMW(revenuePaid._sum.amount ?? 0)} accent="green" />
           </div>
 
-          {!user.registrationFeePaid && (
-            <div className="rounded-2xl border border-primary-200 bg-primary-50 p-4 text-sm text-primary-800 flex items-center justify-between gap-4 flex-wrap">
-              <span>Your registration fee hasn&apos;t been paid yet — your account can&apos;t be verified until it is.</span>
-              <Link href="/payment?context=registration" className="font-bold text-primary-700 hover:underline shrink-0">
-                Pay now →
-              </Link>
-            </div>
-          )}
+          {!rejected && <UnlockBanner paid={user.registrationFeePaid} matchCount={allMatches.length} />}
 
           {paidTxn && (
             <div className="rounded-2xl border border-secondary-100 bg-secondary-50 p-4 text-sm text-secondary-700 flex items-center justify-between gap-4 flex-wrap">
-              <span>Registration fee paid. Receipt no. <span className="font-mono font-semibold">{paidTxn}</span></span>
+              <span>K100 paid: your matches are unlocked. Receipt no. <span className="font-mono font-semibold">{paidTxn}</span></span>
               <Link href={`/receipt/${encodeURIComponent(paidTxn)}`} className="font-bold text-secondary-700 hover:underline shrink-0">
                 View receipt →
               </Link>
@@ -120,7 +107,7 @@ export default async function DashboardPage() {
 
           {user.registrationFeePaid && !verified && !rejected && (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              Your profile is pending admin verification. You can browse matches, but you&apos;ll need to be verified before posting a swap request.
+              Thanks for paying. Your profile is now with our admins for verification. Contact details and chat open once both you and your match are verified.
             </div>
           )}
 
@@ -188,10 +175,10 @@ export default async function DashboardPage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {matches.length === 0 && (
-                    <p className="text-sm text-slate-500 py-6 text-center">No matches yet — they'll appear here once another verified worker's desired location matches yours.</p>
+                    <p className="text-sm text-slate-500 py-6 text-center">No matches yet. We&apos;ll send you an SMS and email as soon as someone&apos;s swap fits yours.</p>
                   )}
                   {matches.map((m) => (
-                    <MatchCard key={m.id} user={m} />
+                    <MatchCard key={m.key} match={m} />
                   ))}
                   <Button variant="outline" className="w-full" asChild>
                     <Link href="/matches">View all matches</Link>

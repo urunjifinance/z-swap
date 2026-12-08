@@ -3,17 +3,21 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { canConnect } from "@/lib/match-access";
 
 // A user may read/send in a chat only if they own one of the two swap
-// requests behind the Match that chat belongs to.
+// requests behind the Match that chat belongs to, AND both people have paid
+// and are verified.
 async function assertParticipant(chatId: string, userId: string) {
   const chat = await prisma.chat.findUnique({
     where: { id: chatId },
-    include: { match: { include: { requestA: true, requestB: true } } },
+    include: { match: { include: { requestA: { include: { user: true } }, requestB: { include: { user: true } } } } },
   });
   if (!chat) return null;
-  const isParticipant = chat.match.requestA.userId === userId || chat.match.requestB.userId === userId;
-  return isParticipant ? chat : null;
+  const a = chat.match.requestA.user;
+  const b = chat.match.requestB.user;
+  const isParticipant = a.id === userId || b.id === userId;
+  return isParticipant && canConnect(a, b) ? chat : null;
 }
 
 // GET /api/chat/[chatId]/messages — polled by the chat UI to pick up new

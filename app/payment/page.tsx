@@ -113,7 +113,7 @@ export default function PaymentPage() {
                 </div>
                 <h2 className="text-xl font-bold text-ink mb-1">Payment successful</h2>
                 <p className="text-sm text-slate-500 mb-6">
-                  Thanks{firstName ? `, ${firstName}` : ""}. Your account is now pending admin verification, and you&apos;ll be notified once it&apos;s approved.
+                  Thanks{firstName ? `, ${firstName}` : ""}. This one payment unlocks all your matches. Our admins will now verify your account, and contact opens once you and your match are both verified. We&apos;ll send you an SMS and email when it does.
                 </p>
                 <div className="text-left rounded-xl border border-border divide-y divide-border">
                   <div className="flex justify-between p-4 text-sm"><span className="text-slate-500">Transaction ID</span><span className="font-mono font-semibold text-ink">{receipt.txnId}</span></div>
@@ -137,13 +137,13 @@ export default function PaymentPage() {
     <div className="flex">
       <DashboardSidebar />
       <div className="flex-1 min-w-0">
-        <DashboardTopbar title="Registration Fee Payment" verified={verified} />
+        <DashboardTopbar title="Unlock Your Matches" verified={verified} />
         <div className="p-4 lg:p-8 max-w-xl mx-auto">
           <Card>
-            <CardHeader><CardTitle>Pay your registration fee</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Unlock your matches</CardTitle></CardHeader>
             <CardContent className="space-y-5">
               <div className="rounded-xl bg-primary-50 border border-primary-200 p-4 flex items-center justify-between">
-                <span className="text-sm text-primary-800">Non-refundable registration fee</span>
+                <span className="text-sm text-primary-800">One-off match unlock fee</span>
                 <span className="text-xl font-extrabold text-primary-700">{formatZMW(FEE_ZMW)}</span>
               </div>
 
@@ -151,7 +151,7 @@ export default function PaymentPage() {
                 <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                 <p className="text-xs text-amber-800">
 
-                  This fee covers account registration and processing. It is non-refundable regardless of the outcome of admin verification, including if your account is rejected.
+                  You pay this once. It unlocks the names, contact details and chat for all your matches, now and in future, once you and your match are both paid and verified. If a match doesn&apos;t pay, your payment still covers your next match. The fee is non-refundable, including if your account is rejected at verification.
 
                 </p>
               </div>

@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { collectMobileMoney, REGISTRATION_FEE_ZMW } from "@/lib/lipila";
+import { findMatchedUsers } from "@/lib/match-access";
 
 // The amount is NOT accepted from the browser.
 const paySchema = z.object({
@@ -20,12 +21,18 @@ export async function POST(req: NextRequest) {
   try {
     const data = paySchema.parse(await req.json());
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { registrationFeePaid: true },
-    });
+    const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (user.registrationFeePaid) return NextResponse.json({ error: "Already paid" }, { status: 409 });
+
+    // Registration is free; the K100 is only taken once there's a match to unlock.
+    const matches = await findMatchedUsers(user);
+    if (matches.length === 0) {
+      return NextResponse.json(
+        { error: "You don't have a match yet, so there's nothing to pay for. We'll send you an SMS and email as soon as you do." },
+        { status: 409 }
+      );
+    }
 
     // Avoid double-charging: reuse a pending payment from the last 3 minutes
     const recent = await prisma.payment.findFirst({
@@ -48,7 +55,7 @@ export async function POST(req: NextRequest) {
       referenceId: txnId,
       amount: REGISTRATION_FEE_ZMW,
       accountNumber: "260" + data.phone.slice(1),
-      narration: "Z-Swap registration fee",
+      narration: "Z-Swap match unlock fee",
       callbackUrl: `${process.env.NEXTAUTH_URL}/api/payments/webhook`,
     });
 

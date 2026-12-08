@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { notifyNewMatchesForUser } from "@/lib/match-notifications";
+import { notifyUnlockProgress } from "@/lib/match-notifications";
 
 // Allows time to send match emails after a verification.
 export const maxDuration = 60;
@@ -102,15 +102,15 @@ export async function PATCH(req: Request) {
       title: decision === "VERIFIED" ? "Account verified" : "Registration rejected",
       body:
         decision === "VERIFIED"
-          ? "Your account has been verified. You can now use Z-Swap."
+          ? "Your account has been verified. Matches you've unlocked open as soon as the other person is verified too."
           : `Your registration was rejected. Reason: ${reason!.trim()}`,
     },
   });
 
-  // Newly verified → tell this user and everyone they match with (email + in-app).
-  // Failures are logged but never block the verification itself.
+  // Newly verified → any matches that are now fully unlocked (both paid and
+  // verified) are announced to both people. Never blocks the verification.
   if (decision === "VERIFIED" && before?.verificationStatus !== "VERIFIED") {
-    await notifyNewMatchesForUser(userId).catch((e) => console.error("match notification error", e));
+    await notifyUnlockProgress(userId, waiveFee ? "paid" : "verified").catch((e) => console.error("unlock notification error", e));
   }
 
   return NextResponse.json({ success: true, user: updated });

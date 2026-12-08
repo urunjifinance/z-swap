@@ -5,6 +5,9 @@ export { formatReceiptDate, formatReceiptTime } from "@/lib/receipt-format";
 export type { ReceiptData } from "@/lib/receipt-format";
 
 
+// Payments from this date are match-unlock fees (registration became free).
+const FREE_REGISTRATION_FROM = new Date("2026-12-08T00:00:00Z");
+
 const METHOD_LABELS: Record<string, { label: string; network: string }> = {
   MTN_MONEY: { label: "MTN Mobile Money", network: "MTN" },
   AIRTEL_MONEY: { label: "Airtel Money", network: "Airtel" },
@@ -77,7 +80,11 @@ export async function loadReceipt(txnId: string, viewer: { id: string; role?: st
       lipilaReference: clean(lipila?.identifier),
       networkTransactionId: clean(lipila?.externalId),
       networkLabel: info.network,
-      description: payment.swapRequestId ? "Z-Swap swap request fee" : "Z-Swap registration fee (one-off)",
+      description: payment.swapRequestId
+        ? "Z-Swap swap request fee"
+        : payment.createdAt >= FREE_REGISTRATION_FROM
+          ? "Z-Swap match unlock fee (one-off)"
+          : "Z-Swap registration fee (one-off)",
     },
   };
 }

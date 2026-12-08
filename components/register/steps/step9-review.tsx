@@ -86,9 +86,8 @@ export function Step9Review() {
         return;
       }
 
-      // Account created — sign them in immediately so the registration fee
-      // can be charged to an authenticated session, then send them to pay
-      // it before verification even begins.
+      // Account created (registration is free) — sign them in and take them
+      // to their dashboard, where any matches show as locked previews.
       const signInResult = await signIn("credentials", {
         identifier: data.email,
         password: data.password,
@@ -100,13 +99,13 @@ export function Step9Review() {
       if (signInResult?.error) {
         // Account exists, but auto-login failed for some reason — send them
         // to log in manually rather than losing the created account.
-        toast.success("Account created. Please log in to pay your registration fee.");
+        toast.success("Account created. Please log in to see your matches.");
         router.push("/login");
         return;
       }
 
-      toast.success("Account created — one more step");
-      router.push("/payment?context=registration");
+      toast.success("Welcome to Z-Swap! Your account is ready.");
+      router.push("/dashboard");
     } catch (err) {
       setSubmitting(false);
       setError("Could not reach the server. Make sure the app is running and try again.");
@@ -116,7 +115,7 @@ export function Step9Review() {
   return (
     <div>
       <h2 className="text-2xl font-bold text-ink mb-1">Review & Submit</h2>
-      <p className="text-sm text-slate-500 mb-6">Check your details, then pay your registration fee. Admin verification happens after that.</p>
+      <p className="text-sm text-slate-500 mb-6">Check your details, then create your free account. You only pay K100, once, when you have a match to unlock.</p>
 
       <div className="space-y-4">
         <Section title="Personal Details" step={1} setStep={setStep}>
@@ -192,7 +191,7 @@ export function Step9Review() {
         </Button>
         <Button type="button" size="lg" onClick={handleSubmit} disabled={submitting}>
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          {submitting ? "Creating account..." : "Continue to payment"}
+          {submitting ? "Creating account..." : "Create my free account"}
         </Button>
       </div>
       {error && (
