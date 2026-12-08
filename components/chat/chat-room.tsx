@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import {
   Send,
   Paperclip,
@@ -123,6 +125,9 @@ export function ChatRoom({
     <div className="flex-1 flex flex-col min-w-0">
       <div className="flex items-center justify-between border-b border-border bg-white px-4 lg:px-6 py-3.5">
         <div className="flex items-center gap-3">
+          <Link href="/matches" aria-label="Back to my matches" className="lg:hidden -ml-1 p-2 rounded-lg hover:bg-muted">
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
           <Avatar>
             {otherUser.photo && <AvatarImage src={otherUser.photo} />}
             <AvatarFallback>{initials(otherUser.name)}</AvatarFallback>
