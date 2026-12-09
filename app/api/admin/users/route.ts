@@ -4,7 +4,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notifyUnlockProgress } from "@/lib/match-notifications";
-import { del } from "@vercel/blob";
+import { deleteUserCompletely } from "@/lib/delete-user";
 
 // Allows time to send match emails after a verification.
 export const maxDuration = 60;
@@ -124,7 +124,7 @@ export async function DELETE(req: NextRequest) {
 
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, fullName: true, role: true, photoUrl: true, nrcDocUrl: true, selfieUrl: true },
+    select: { id: true, fullName: true, role: true },
   });
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
   if (user.role === "ADMIN" || user.id === (session.user as any).id) {
@@ -134,30 +134,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "The name you typed doesn't match this user." }, { status: 400 });
   }
 
-  const requestIds = (await prisma.swapRequest.findMany({ where: { userId: id }, select: { id: true } })).map((r) => r.id);
-  const matchIds = (
-    await prisma.match.findMany({
-      where: { OR: [{ requestAId: { in: requestIds } }, { requestBId: { in: requestIds } }] },
-      select: { id: true },
-    })
-  ).map((m) => m.id);
-  const chatIds = (await prisma.chat.findMany({ where: { matchId: { in: matchIds } }, select: { id: true } })).map((c) => c.id);
-
-  await prisma.$transaction([
-    prisma.message.deleteMany({ where: { OR: [{ chatId: { in: chatIds } }, { senderId: id }] } }),
-    prisma.chat.deleteMany({ where: { id: { in: chatIds } } }),
-    prisma.match.deleteMany({ where: { id: { in: matchIds } } }),
-    prisma.payment.deleteMany({ where: { OR: [{ userId: id }, { swapRequestId: { in: requestIds } }] } }),
-    prisma.report.deleteMany({ where: { OR: [{ reporterId: id }, { reportedId: id }] } }),
-    prisma.notification.deleteMany({ where: { userId: id } }),
-    prisma.swapRequest.deleteMany({ where: { id: { in: requestIds } } }),
-    prisma.user.delete({ where: { id } }),
-  ]);
-
-  // Remove their uploaded photo, NRC and selfie. A failure here is logged;
-  // the account itself is already gone.
-  const files = [user.photoUrl, user.nrcDocUrl, user.selfieUrl].filter((u): u is string => Boolean(u));
-  if (files.length) await del(files).catch((e) => console.error("[delete user] file cleanup failed", String(e)));
+  await deleteUserCompletely(id);
 
   return NextResponse.json({ deleted: true });
 }

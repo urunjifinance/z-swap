@@ -55,6 +55,9 @@ export const RESTRICTED_DEPARTMENT_IDS = [
   "zdf", // Zambia Defence Force (Army, Air Force, National Service)
   "dec", // Drug Enforcement Commission
   "acc", // Anti-Corruption Commission
+  "zcs", // Zambia Correctional Service
+  "immigration", // Immigration Department
+  "mohais", // Ministry of Home Affairs and Internal Security
 ] as const;
 
 export function isRestrictedDepartment(id: string | null | undefined): boolean {

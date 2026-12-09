@@ -97,8 +97,9 @@ export default async function DashboardPage() {
 
           {isRestrictedDepartment(user.departmentId) ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              <b>Z-Swap isn&apos;t available for your service.</b> Members of the Police, Defence Force, Drug Enforcement
-              Commission and Anti-Corruption Commission can&apos;t use mutual-transfer platforms, so your profile isn&apos;t
+              <b>Z-Swap isn&apos;t available for your service.</b> Members of the security and enforcement services (Police,
+              Defence Force, Drug Enforcement Commission, Anti-Corruption Commission, Correctional Service, Immigration and
+              Home Affairs) can&apos;t use mutual-transfer platforms, so your profile isn&apos;t
               shown to anyone and won&apos;t be matched. Please contact support@z-swap.com if you have questions.
             </div>
           ) : (

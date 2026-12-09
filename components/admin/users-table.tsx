@@ -13,6 +13,7 @@ import { photoSrc } from "@/lib/photo";
 import { PROVINCES } from "@/lib/data/locations";
 import { initials, maskNRC } from "@/lib/utils";
 import { isRestrictedDepartment } from "@/lib/data/departments";
+import { RestrictedCleanup } from "@/components/admin/restricted-cleanup";
 
 type AdminUser = {
   id: string;
@@ -115,6 +116,8 @@ export function AdminUsers() {
           {PROVINCES.map((p) => <option key={p.code} value={p.name}>{p.name}</option>)}
         </Select>
       </div>
+
+      <RestrictedCleanup onRemoved={load} />
 
       <Card>
         <CardContent className="p-0 overflow-x-auto">
