@@ -9,7 +9,7 @@ import { Providers } from "./providers";
 // want a bundled webfont instead.
 
 const siteDescription =
-  "Z-Swap helps Zambian government workers — teachers, health workers, civil servants, police, defence and council workers — find mutual transfer swaps across all 10 provinces.";
+  "Z-Swap helps Zambian government workers — teachers, health workers, civil servants and council workers — find mutual transfer swaps across all 10 provinces.";
 
 export const metadata: Metadata = {
   // Absolute base so og:image / og:url resolve to https://www.z-swap.com/...
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     siteName: "Z-Swap",
     title: "Z-Swap | Swap. Move. Serve.",
     description:
-      "Find a mutual transfer partner across all 10 provinces of Zambia — teachers, health workers, civil servants, police, defence and council workers.",
+      "Find a mutual transfer partner across all 10 provinces of Zambia — teachers, health workers, civil servants and council workers.",
     locale: "en_ZM",
   },
   twitter: {

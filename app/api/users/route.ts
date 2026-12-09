@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { isRestrictedDepartment } from "@/lib/data/departments";
 import { sendWelcome, notifyNewMatchesForUser } from "@/lib/match-notifications";
 
 // Leaves time for the welcome and match messages after creating the account.
@@ -43,6 +44,9 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const data = registerSchema.parse(body);
+    if (isRestrictedDepartment(data.departmentId)) {
+      return NextResponse.json({ error: "Z-Swap isn't available for this service." }, { status: 403 });
+    }
 
     const existing = await prisma.user.findFirst({
       where: { OR: [{ email: data.email }, { phone: data.phone }, { nrcNumber: data.nrcNumber }] },

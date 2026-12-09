@@ -28,8 +28,7 @@ export function Hero() {
           </h1>
 
           <p className="mt-6 max-w-xl text-lg text-slate-600">
-            Z-Swap connects teachers, health workers, civil servants, police,
-            defence and council workers across all 10 provinces to find
+            Z-Swap connects teachers, health workers, civil servants and council workers across all 10 provinces to find
             mutual transfer partners — fast, transparent, and built around
             how public service transfers actually work.
           </p>

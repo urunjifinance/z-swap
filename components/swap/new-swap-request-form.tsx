@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { PROVINCES, getDistrictsByProvinceCode } from "@/lib/data/locations";
-import { DEPARTMENTS, SWAP_REASONS, URGENCY_LEVELS, INCENTIVE_PREFERENCES } from "@/lib/data/departments";
+import { OPEN_DEPARTMENTS, SWAP_REASONS, URGENCY_LEVELS, INCENTIVE_PREFERENCES } from "@/lib/data/departments";
 
 const URGENCY_API: Record<string, string> = {
   Low: "LOW",
@@ -152,7 +152,7 @@ export function NewSwapRequestForm({
             <div>
               <Label>Ministry / Department</Label>
               <Select className="mt-1.5" value={ministry} onChange={(e) => setMinistry(e.target.value)}>
-                {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                {OPEN_DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
               </Select>
             </div>
             <div>

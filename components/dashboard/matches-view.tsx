@@ -6,7 +6,7 @@ import { MatchCard } from "@/components/dashboard/match-card";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { PROVINCES } from "@/lib/data/locations";
-import { DEPARTMENTS } from "@/lib/data/departments";
+import { OPEN_DEPARTMENTS } from "@/lib/data/departments";
 import type { MatchView } from "@/lib/match-access";
 
 // Renders the filter controls and the match list built on the server.
@@ -36,7 +36,7 @@ export function MatchesView({ matches }: { matches: MatchView[] }) {
           </Select>
           <Select className="w-56" value={dept} onChange={(e) => setDept(e.target.value)}>
             <option value="">Any ministry / department</option>
-            {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            {OPEN_DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </Select>
           <label className="flex items-center gap-2 text-sm font-medium text-slate-600 ml-auto">
             <input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} className="rounded" />

@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { photoSrc } from "@/lib/photo";
 import { PROVINCES } from "@/lib/data/locations";
 import { initials, maskNRC } from "@/lib/utils";
+import { isRestrictedDepartment } from "@/lib/data/departments";
 
 type AdminUser = {
   id: string;
@@ -19,6 +20,7 @@ type AdminUser = {
   nrcNumber: string;
   photoUrl: string | null;
   department: { name: string } | null;
+  departmentId?: string;
   salaryScale: string;
   currentProvince: string;
   verificationStatus: "PENDING" | "VERIFIED" | "REJECTED";
@@ -146,7 +148,14 @@ export function AdminUsers() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{u.department?.name ?? "—"}</td>
+                  <td className="px-4 py-3 text-slate-600">
+                    {u.department?.name ?? "—"}
+                    {isRestrictedDepartment(u.departmentId) && (
+                      <span className="mt-1 block w-fit rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800" title="This service may not use Z-Swap. Hidden from matching.">
+                        Restricted service
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-slate-600">{u.salaryScale}</td>
                   <td className="px-4 py-3 text-slate-600">{u.currentProvince}</td>
                   <td className="px-4 py-3">

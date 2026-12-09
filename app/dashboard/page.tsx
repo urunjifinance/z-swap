@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { getMatchViews } from "@/lib/match-access";
+import { isRestrictedDepartment } from "@/lib/data/departments";
 import { UnlockBanner } from "@/components/dashboard/unlock-banner";
 import { formatDate, formatZMW } from "@/lib/utils";
 
@@ -94,7 +95,15 @@ export default async function DashboardPage() {
             <StatCard icon={Receipt} label="Fees paid" value={formatZMW(revenuePaid._sum.amount ?? 0)} accent="green" />
           </div>
 
-          {!rejected && <UnlockBanner paid={user.registrationFeePaid} matchCount={allMatches.length} />}
+          {isRestrictedDepartment(user.departmentId) ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              <b>Z-Swap isn&apos;t available for your service.</b> Members of the Police, Defence Force, Drug Enforcement
+              Commission and Anti-Corruption Commission can&apos;t use mutual-transfer platforms, so your profile isn&apos;t
+              shown to anyone and won&apos;t be matched. Please contact support@z-swap.com if you have questions.
+            </div>
+          ) : (
+            !rejected && <UnlockBanner paid={user.registrationFeePaid} matchCount={allMatches.length} />
+          )}
 
           {paidTxn && (
             <div className="rounded-2xl border border-secondary-100 bg-secondary-50 p-4 text-sm text-secondary-700 flex items-center justify-between gap-4 flex-wrap">

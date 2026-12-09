@@ -46,12 +46,28 @@ export const DEPARTMENTS: Department[] = [
   { id: "other", name: "Other (specify)", icon: "MoreHorizontal", color: "#64748B", category: "other" },
 ];
 
+// Services whose members may not use mutual-transfer platforms like Z-Swap.
+// They are hidden from every list, can't register, and never appear in or
+// receive matches. Existing accounts stay visible to admins only.
+export const RESTRICTED_DEPARTMENT_IDS = [
+  "zps", // Zambia Police Service
+  "mod", // Ministry of Defence
+  "zdf", // Zambia Defence Force (Army, Air Force, National Service)
+  "dec", // Drug Enforcement Commission
+  "acc", // Anti-Corruption Commission
+] as const;
+
+export function isRestrictedDepartment(id: string | null | undefined): boolean {
+  return (RESTRICTED_DEPARTMENT_IDS as readonly string[]).includes(String(id ?? ""));
+}
+
+// Departments people can choose from.
+export const OPEN_DEPARTMENTS: Department[] = DEPARTMENTS.filter((d) => !isRestrictedDepartment(d.id));
+
 export const SALARY_SCALES: Record<string, string[]> = {
   moe: ["TSS-1", "TSS-2", "TSS-3", "TSS-4", "TSS-5", "TSS-6", "TSS-7", "TSS-8"],
   tsc: ["TSS-1", "TSS-2", "TSS-3", "TSS-4", "TSS-5", "TSS-6", "TSS-7", "TSS-8"],
   moh: Array.from({ length: 12 }, (_, i) => `HSS-${i + 1}`),
-  zps: ["Constable", "Sergeant", "Inspector", "Chief Inspector", "Assistant Superintendent", "Superintendent", "Senior Superintendent", "Commissioner"],
-  zdf: ["Private", "Corporal", "Sergeant", "Warrant Officer", "Lieutenant", "Captain", "Major", "Colonel", "Brigadier General"],
   molgrd: Array.from({ length: 12 }, (_, i) => `LGS-${i + 1}`),
   default: Array.from({ length: 15 }, (_, i) => `CS-${i + 1}`),
 };

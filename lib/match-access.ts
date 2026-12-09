@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { findMatchesFor } from "@/lib/matching-engine";
 import { dbUserToSampleUser } from "@/lib/user-mapper";
+import { RESTRICTED_DEPARTMENT_IDS, isRestrictedDepartment } from "@/lib/data/departments";
 
 // Z-Swap's "free to join, pay to connect" rules, in one place.
 //
@@ -59,14 +60,19 @@ function stateFor(me: PoolUser, other: PoolUser): MatchState {
 // Everyone who could be matched: registered workers who weren't rejected.
 export async function loadPool(excludeUserId: string) {
   return prisma.user.findMany({
-    where: { id: { not: excludeUserId }, role: { not: "ADMIN" }, verificationStatus: { not: "REJECTED" } },
+    where: {
+      id: { not: excludeUserId },
+      role: { not: "ADMIN" },
+      verificationStatus: { not: "REJECTED" },
+      departmentId: { notIn: [...RESTRICTED_DEPARTMENT_IDS] },
+    },
   });
 }
 
 // Raw matches (full user rows) for server-side use only: notifications,
 // payment checks, chat permission. Never send these to the browser.
 export async function findMatchedUsers(user: PoolUser, pool?: PoolUser[]) {
-  if (user.verificationStatus === "REJECTED") return [];
+  if (user.verificationStatus === "REJECTED" || isRestrictedDepartment(user.departmentId)) return [];
   const others = pool ?? (await loadPool(user.id));
   const scored = findMatchesFor(dbUserToSampleUser(user), others.map(dbUserToSampleUser));
   const byId = new Map(others.map((o) => [o.id, o]));

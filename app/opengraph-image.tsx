@@ -75,8 +75,7 @@ export default function OpengraphImage() {
             Swap. Move. Serve.
           </div>
           <div style={{ display: "flex", fontSize: 36, color: "#334155", maxWidth: 1000, lineHeight: 1.3 }}>
-            Find a mutual transfer partner — teachers, health workers, civil servants, police,
-            defence and council workers.
+            Find a mutual transfer partner — teachers, health workers, civil servants and council workers.
           </div>
         </div>
 

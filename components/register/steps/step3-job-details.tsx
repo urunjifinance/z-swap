@@ -17,11 +17,8 @@ export function Step3JobDetails() {
 
   const isEducation = deptId === "moe" || deptId === "tsc";
   const isHealth = deptId === "moh";
-  const isPolice = deptId === "zps";
-  const isDefence = deptId === "zdf";
   const isCouncil = deptId === "molgrd";
-  // Police/Defence don't give a date of first appointment, so they type years instead.
-  const asksForDate = !isPolice && !isDefence;
+  const asksForDate = true;
   const computedYears = yearsSince(data.dateFirstAppointed);
 
   const validate = () => {
@@ -47,12 +44,12 @@ export function Step3JobDetails() {
 
       <div className="grid gap-5 md:grid-cols-2">
         <div>
-          <Label>{isPolice || isDefence ? "Rank" : "Salary scale"}</Label>
+          <Label>Salary scale</Label>
           <Input
             className="mt-1.5"
             value={data.salaryScale}
             onChange={(e) => update({ salaryScale: e.target.value })}
-            placeholder={isPolice || isDefence ? "e.g. Sergeant" : "e.g. TSS-4, HSS-6, CS-9"}
+            placeholder="e.g. TSS-4, HSS-6, CS-9"
           />
         </div>
 
@@ -96,7 +93,7 @@ export function Step3JobDetails() {
 
         <div>
           <Label>
-            {isEducation ? "Current station / school" : isHealth ? "Current health facility" : isPolice ? "Current station / unit" : isDefence ? "Current unit / barracks" : isCouncil ? "Current council / station" : "Current station / office"}
+            {isEducation ? "Current station / school" : isHealth ? "Current health facility" : isCouncil ? "Current council / station" : "Current station / office"}
           </Label>
           <Input className="mt-1.5" value={data.currentStationName} onChange={(e) => update({ currentStationName: e.target.value })} />
         </div>

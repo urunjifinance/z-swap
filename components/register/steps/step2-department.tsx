@@ -3,7 +3,7 @@
 import * as Icons from "lucide-react";
 import { toast } from "sonner";
 import { useRegistrationStore } from "@/lib/stores/registration-store";
-import { DEPARTMENTS } from "@/lib/data/departments";
+import { OPEN_DEPARTMENTS } from "@/lib/data/departments";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StepNav } from "../step-nav";
@@ -30,7 +30,7 @@ export function Step2Department() {
       <p className="text-sm text-slate-500 mb-6">Select the ministry, department or agency you currently work for.</p>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[420px] overflow-y-auto pr-1">
-        {DEPARTMENTS.map((d) => {
+        {OPEN_DEPARTMENTS.map((d) => {
           const Icon = (Icons as any)[d.icon] ?? Icons.Building2;
           const selected = data.departmentId === d.id;
           return (
