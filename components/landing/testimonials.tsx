@@ -5,18 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 
 const TESTIMONIALS = [
   {
-    name: "Mutinta H.",
-    role: "Teacher, Western Province",
-    quote: "I had been trying to transfer closer to my family for three years. Z-Swap matched me with a teacher in Lusaka within two weeks.",
-    img: 47,
-  },
-  {
-    name: "Bwalya C.",
-    role: "Registered Nurse, Luapula Province",
-    quote: "The chat feature let me verify my match's documents before we even applied officially. It gave me real confidence in the process.",
-    img: 33,
-  },
-  {
     name: "Kelvin B.",
     role: "Zambia Police Service",
     quote: "Straightforward and transparent. I knew exactly what the request fee covered, and there were no surprise costs.",
@@ -33,7 +21,7 @@ export function Testimonials() {
           <h2 className="mt-2 text-3xl md:text-4xl font-extrabold text-ink">Trusted by workers across Zambia</h2>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className={TESTIMONIALS.length >= 3 ? "grid gap-6 md:grid-cols-3" : "grid gap-6 max-w-md mx-auto"}>
           {TESTIMONIALS.map((t) => (
             <Card key={t.name} className="glass">
               <CardContent className="p-6">
